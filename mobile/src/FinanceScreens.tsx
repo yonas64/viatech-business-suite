@@ -43,6 +43,7 @@ export function FinanceScreen({ onExpenses }: { onExpenses: () => void }) {
       </Card>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 9 }}>
         <Stat label="Sales revenue" value={loading ? '—' : <MoneyText value={summary?.totalSales} />} />
+        <Stat label="Service income" value={loading ? '—' : <MoneyText value={summary?.serviceRevenue} />} accent="#8067d7" />
         <Stat label="Collected" value={loading ? '—' : <MoneyText value={summary?.totalCollected} />} accent="#188b67" />
         <Stat label="Outstanding" value={loading ? '—' : <MoneyText value={summary?.totalDue} />} accent="#d88b35" />
         <Stat label="Estimated profit" value={loading ? '—' : <MoneyText value={summary?.estimatedProfit} />} accent="#8067d7" />
@@ -50,8 +51,10 @@ export function FinanceScreen({ onExpenses }: { onExpenses: () => void }) {
       <Card>
         <SectionTitle>Profit breakdown</SectionTitle>
         <Row title="Sales before VAT" right={<MoneyText value={summary?.salesSubtotal} />} />
+        <Row title="Service income" right={<MoneyText value={summary?.serviceRevenue} />} />
         <Row title="VAT collected" right={<MoneyText value={summary?.totalVat} />} />
         <Row title="Cost of goods sold" right={<Text>− <MoneyText value={summary?.costOfGoodsSold} /></Text>} />
+        <Row title="Service materials used" right={<Text>− <MoneyText value={summary?.serviceMaterialCost} /></Text>} />
         <Row title="Operating expenses" right={<Text>− <MoneyText value={summary?.expenses} /></Text>} />
         <Row title="Estimated profit" right={<MoneyText value={summary?.estimatedProfit} />} />
       </Card>

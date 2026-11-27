@@ -8,6 +8,14 @@
       "android": {
         "buildType": "apk"
       },
+      "ios": {
+        "simulator": false
+      },
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://viatech-business-suite.onrender.com"
+      }
+    },
+    "production": {
       "env": {
         "EXPO_PUBLIC_API_BASE_URL": "https://viatech-business-suite.onrender.com"
       }

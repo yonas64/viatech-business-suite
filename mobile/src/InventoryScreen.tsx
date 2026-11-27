@@ -1,14 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Modal, Text, View } from 'react-native';
 import { apiRequest, jsonBody } from './api';
 import { shortDate, variantLabel } from './format';
-import type { Movement, Product, StockItem } from './types';
-import { Button, Card, Empty, Field, Notice, Page, Row, SectionTitle, SelectField, Stat, colors } from './ui';
+import type { FinanceSummary, Movement, Product, StockItem } from './types';
+import { Button, Card, Empty, Field, MoneyText, Notice, Page, Row, SectionTitle, SelectField, Stat } from './ui';
 
 export function InventoryScreen({ isAdmin }: { isAdmin: boolean }) {
   const [stock, setStock] = useState<StockItem[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [movements, setMovements] = useState<Movement[]>([]);
+  const [valuation, setValuation] = useState<FinanceSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [editor, setEditor] = useState(false);
   const [selected, setSelected] = useState('');
@@ -18,33 +19,27 @@ export function InventoryScreen({ isAdmin }: { isAdmin: boolean }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  async function load() {
+  const load = useCallback(async () => {
     try {
-      const [stockItems, productList, movementPage] = await Promise.all([
+      const [stockItems, productList, movementPage, summary] = await Promise.all([
         apiRequest<StockItem[]>('/inventory/stock'),
         apiRequest<Product[]>('/products'),
         apiRequest<{ items: Movement[] }>('/inventory/movements?limit=20'),
+        apiRequest<FinanceSummary>('/finance/summary'),
       ]);
       setStock(stockItems);
       setProducts(productList);
       setMovements(movementPage.items);
+      setValuation(summary);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not load inventory.');
     } finally {
       setLoading(false);
     }
-  }
-  useEffect(() => {
-    Promise.all([
-      apiRequest<StockItem[]>('/inventory/stock'),
-      apiRequest<Product[]>('/products'),
-      apiRequest<{ items: Movement[] }>('/inventory/movements?limit=20'),
-    ]).then(([stockItems, productList, movementPage]) => {
-      setStock(stockItems);
-      setProducts(productList);
-      setMovements(movementPage.items);
-    }).catch((cause: Error) => setError(cause.message)).finally(() => setLoading(false));
   }, []);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   const variants = products.flatMap((product) => product.variants.map((variant) => ({
     product,
@@ -69,6 +64,7 @@ export function InventoryScreen({ isAdmin }: { isAdmin: boolean }) {
       setEditor(false);
       setQuantity('');
       setReason('');
+      setLoading(true);
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not update stock.');
@@ -87,6 +83,19 @@ export function InventoryScreen({ isAdmin }: { isAdmin: boolean }) {
         <Stat label="Tracked variants" value={loading ? '—' : String(stock.length)} accent="#8067d7" />
         <Stat label="Low stock" value={loading ? '—' : String(stock.filter((item) => item.isLowStock).length)} accent="#d88b35" />
       </View>
+      <Card>
+        <SectionTitle>Inventory value</SectionTitle>
+        <Row
+          title="Current stock cost"
+          detail="What the stock on hand cost to purchase."
+          right={<MoneyText value={loading ? null : valuation?.currentInventoryCost} />}
+        />
+        <Row
+          title="Potential profit if all stock sells"
+          detail="Based on current selling prices, before VAT and expenses."
+          right={<MoneyText value={loading ? null : valuation?.expectedProfit} />}
+        />
+      </Card>
       <Card>
         <SectionTitle>Current stock</SectionTitle>
         {loading ? <Empty>Loading stock…</Empty> : stock.length ? stock.map((item) => (

@@ -7,6 +7,7 @@ import {
   ProductDocument,
 } from '../products/schemas/product.schema';
 import { Sale, SaleDocument } from '../sales/schemas/sale.schema';
+import { ServiceOrder, ServiceOrderDocument } from '../services/schemas/service-order.schema';
 import { Expense, ExpenseDocument } from '../finance/schemas/expense.schema';
 import {
   InventoryMovement,
@@ -26,6 +27,8 @@ export class ReportsService {
     private readonly productModel: Model<ProductDocument>,
     @InjectModel(Sale.name)
     private readonly saleModel: Model<SaleDocument>,
+    @InjectModel(ServiceOrder.name)
+    private readonly serviceOrderModel: Model<ServiceOrderDocument>,
     @InjectModel(Expense.name)
     private readonly expenseModel: Model<ExpenseDocument>,
     @InjectModel(InventoryMovement.name)
@@ -53,6 +56,9 @@ export class ReportsService {
   }
 
   async getSummary(query: ReportQueryDto) {
+    if (!query.from && !query.to && !query.date) {
+      return this.buildSalesSummary(undefined, undefined, query);
+    }
     if (!query.from || !query.to) {
       throw new BadRequestException('Both from and to dates are required');
     }
@@ -67,24 +73,28 @@ export class ReportsService {
   }
 
   private async buildSalesSummary(
-    start: Date,
-    end: Date,
+    start: Date | undefined,
+    end: Date | undefined,
     filters: ReportFilters,
     inclusiveEnd = false,
   ) {
-    const dateFilter = inclusiveEnd ? { $gte: start, $lte: end } : { $gte: start, $lt: end };
+    const dateFilter = start && end
+      ? (inclusiveEnd ? { $gte: start, $lte: end } : { $gte: start, $lt: end })
+      : undefined;
     const legacyProductIds = filters.categoryId
       ? await this.productModel.distinct('_id', {
           category: new Types.ObjectId(filters.categoryId),
         })
       : [];
     const categoryProductIdSet = new Set(legacyProductIds.map((id) => id.toString()));
-    const saleFilter: Record<string, unknown> = {
-      $or: [
-        { saleDate: dateFilter },
-        { saleDate: { $exists: false }, createdAt: dateFilter },
-      ],
-    };
+    const saleFilter: Record<string, unknown> = dateFilter
+      ? {
+          $or: [
+            { saleDate: dateFilter },
+            { saleDate: { $exists: false }, createdAt: dateFilter },
+          ],
+        }
+      : {};
     if (filters.productId || filters.categoryId) {
       const itemFilter: Record<string, unknown> = {};
       if (filters.productId) itemFilter.product = new Types.ObjectId(filters.productId);
@@ -118,7 +128,7 @@ export class ReportsService {
     const subtotal = this.round(relevantItems.reduce((sum, entry) => sum + entry.item.subtotal, 0));
     const vat = this.round(relevantItems.reduce((sum, entry) => sum + entry.item.vat, 0));
     const total = this.round(relevantItems.reduce((sum, entry) => sum + entry.item.total, 0));
-    const totalCollected = this.round(
+    const salesCollected = this.round(
       relevantItems
         .filter((entry) => entry.paymentStatus !== 'pending')
         .reduce((sum, entry) => sum + entry.item.total, 0),
@@ -135,20 +145,27 @@ export class ReportsService {
       ),
     );
 
-    const expenseFilter: Record<string, unknown> = { expenseDate: dateFilter };
-    const [expenseTotals, products, movements] = await Promise.all([
+    const expenseFilter: Record<string, unknown> = dateFilter ? { expenseDate: dateFilter } : {};
+    const serviceOrdersQuery =
+      filters.productId || filters.categoryId
+        ? Promise.resolve([])
+        : this.serviceOrderModel
+            .find(dateFilter ? { serviceDate: dateFilter } : {})
+            .exec();
+    const [expenseTotals, products, movements, serviceOrders] = await Promise.all([
       this.expenseModel.aggregate([
         { $match: expenseFilter },
         { $group: { _id: null, amount: { $sum: '$amount' }, count: { $sum: 1 } } },
       ]),
       this.productModel.find({ active: true }).populate('category').exec(),
       this.movementModel
-        .find({ createdAt: dateFilter })
+        .find(dateFilter ? { createdAt: dateFilter } : {})
         .populate('product')
         .populate('createdBy', 'name username')
         .sort({ createdAt: -1 })
         .limit(10)
         .exec(),
+      serviceOrdersQuery,
     ]);
 
     const stockProducts = products.filter((product) => {
@@ -220,7 +237,16 @@ export class ReportsService {
         paymentStatus: sale.paymentStatus,
       }));
     const expenses = this.round(expenseTotals[0]?.amount ?? 0);
-    const grossProfit = this.round(subtotal - costOfGoodsSold);
+    const serviceRevenue = this.round(
+      serviceOrders.reduce((sum, service) => sum + (service.serviceCharge ?? 0), 0),
+    );
+    const serviceMaterialCost = this.round(
+      serviceOrders.reduce((sum, service) => sum + (service.materialCost ?? 0), 0),
+    );
+    const totalCollected = this.round(salesCollected + serviceRevenue);
+    const grossProfit = this.round(
+      subtotal - costOfGoodsSold + serviceRevenue - serviceMaterialCost,
+    );
     const estimatedProfit = this.round(grossProfit - expenses);
     const expenseCount = expenseTotals[0]?.count ?? 0;
     const recentStockMovements = movements.filter((movement) =>
@@ -229,7 +255,7 @@ export class ReportsService {
     const matchingSalesCount = this.countMatchingSales(sales, filters, categoryProductIdSet);
 
     return {
-      period: { from: start, to: end },
+      period: { from: start ?? null, to: end ?? null },
       filters: { productId: filters.productId, categoryId: filters.categoryId },
       salesCount: matchingSalesCount,
       transactionCount: matchingSalesCount,
@@ -246,6 +272,9 @@ export class ReportsService {
       grossProfit,
       estimatedProfit,
       totalProfit: estimatedProfit,
+      serviceRevenue,
+      serviceMaterialCost,
+      serviceCount: serviceOrders.length,
       bestSellingProducts: Object.values(bestSelling).sort((a, b) => b.quantity - a.quantity),
       lowStockProducts,
       currentStock,

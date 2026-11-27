@@ -21,7 +21,7 @@ export function money(value: number | undefined | null) {
   return `${amount} ${currency}`;
 }
 
-export function shortDate(value: string | Date | undefined) {
+export function shortDate(value: string | Date | null | undefined) {
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';

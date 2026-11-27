@@ -2,12 +2,15 @@
 
 The Expo React Native app connects to the existing NestJS API and includes
 authentication, dashboard, products and variants, categories, inventory,
-sales, finance, expenses, reports, and admin team management.
+sales, service orders, finance, expenses, reports, and admin team management.
+Service orders use a manually entered charge, deduct selected materials from
+inventory, remain separate from product sales, and contribute their net profit
+to finance and reports. Services are recorded as paid with no VAT added.
 Use the header menu to switch sections, or the back arrow and Android system
 back button to return to the previous section. The app respects Android and
 iOS safe areas so content stays clear of system bars. Sale history displays
 the product SKU captured when the sale was created. The overview defaults to
-today and can be changed to a week, month, year, or selected day. Overview
+all time and can be changed to today, a week, month, year, or selected day. Overview
 cards link to their corresponding sections. The bottom navigation provides
 Home, Sales, Products, and Profile; it hides while scrolling down and returns
 when scrolling up. Prices use ETB by default.
@@ -49,17 +52,34 @@ Ensure the backend is listening on an interface reachable by the device and
 that the phone and development computer can communicate over the network.
 Never use a production API address with unencrypted HTTP.
 
-## Build an Android APK
+## Build and install on Android and iPhone
 
-The EAS `preview` profile builds an installable APK configured to use the
-Render API:
+The EAS `preview` profile creates an Android APK and an iOS device build,
+both configured to use the Render API. From this directory, build both:
 
 ```bash
-npx eas-cli build --platform android --profile preview
+npx eas-cli@latest build --platform all --profile preview
 ```
 
-Sign in to an Expo account when prompted. When the cloud build finishes, EAS
-provides a download link for the APK.
+Sign in to your Expo account when prompted. EAS provides a download link when
+each cloud build finishes. Install the APK on Android. For iPhone, register
+each test device with EAS before building so it can be included in the iOS
+ad hoc provisioning profile:
+
+```bash
+npx eas-cli@latest device:create
+npx eas-cli@latest build --platform ios --profile preview
+```
+
+An iPhone preview build requires an Apple Developer account and a registered
+device. To create store-submission builds for both platforms instead, run:
+
+```bash
+npx eas-cli@latest build --platform all --profile production
+```
+
+Production builds must be submitted separately to the Apple App Store and
+Google Play; publishing also requires the corresponding developer accounts.
 
 ## Expo Go reports an incompatible project
 

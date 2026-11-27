@@ -110,10 +110,31 @@ export type Movement = {
   createdBy?: { name?: string };
 };
 
+export type ServiceOrder = {
+  _id: string;
+  serviceReference: string;
+  serviceDate: string;
+  description: string;
+  serviceCharge: number;
+  materialCost: number;
+  paymentStatus: 'paid';
+  materials: {
+    productName: string;
+    variantId: string;
+    variantName: string;
+    sku: string;
+    quantity: number;
+    costPrice: number;
+  }[];
+};
+
 export type FinanceSummary = {
   currentInventoryCost: number;
   expectedProfit: number;
   totalSales: number;
+  serviceRevenue: number;
+  serviceMaterialCost: number;
+  serviceCount: number;
   salesSubtotal: number;
   totalVat: number;
   totalCollected: number;
@@ -128,7 +149,7 @@ export type FinanceSummary = {
 };
 
 export type Report = {
-  period: { from: string; to: string };
+  period: { from: string | null; to: string | null };
   salesCount: number;
   productsSold: number;
   salesSubtotal: number;
@@ -141,6 +162,9 @@ export type Report = {
   grossProfit: number;
   estimatedProfit: number;
   currentStock: number;
+  serviceRevenue: number;
+  serviceMaterialCost: number;
+  serviceCount: number;
   bestSellingProducts: { productId: string; productName: string; quantity: number }[];
   lowStockProducts: { productId: string; productName: string; sku: string; quantity: number; lowStockThreshold: number }[];
   recentSales: { id: string; saleReference: string; saleDate: string; total: number; paymentStatus: string }[];

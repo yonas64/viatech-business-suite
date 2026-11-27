@@ -6,7 +6,7 @@ import { dateInputToday, saleSkuLabel, shortDate } from './format';
 import type { Product, Report, Sale, StockItem, User } from './types';
 import { Button, Card, Empty, Field, MoneyText, Notice, Page, Row, SectionTitle, SelectField, Stat, colors } from './ui';
 
-type OverviewPeriod = 'today' | 'week' | 'month' | 'year' | 'day';
+type OverviewPeriod = 'all' | 'today' | 'week' | 'month' | 'year' | 'day';
 
 function dateValue(value: string) {
   return new Date(`${value}T12:00:00`);
@@ -23,7 +23,7 @@ export function DashboardScreen({
   user: User;
   onNavigate: (screen: string) => void;
 }) {
-  const [period, setPeriod] = useState<OverviewPeriod>('today');
+  const [period, setPeriod] = useState<OverviewPeriod>('all');
   const [periodExpanded, setPeriodExpanded] = useState(false);
   const [selectedDate, setSelectedDate] = useState(dateInputToday());
   const [showPicker, setShowPicker] = useState(false);
@@ -57,7 +57,7 @@ export function DashboardScreen({
       try {
         const selected = dateValue(selectedDate);
         const params = new URLSearchParams();
-        let endpoint: string;
+        let endpoint = 'summary';
         if (period === 'today' || period === 'day') {
           endpoint = 'daily';
           params.set('date', period === 'today' ? dateInputToday() : selectedDate);
@@ -67,12 +67,13 @@ export function DashboardScreen({
         } else if (period === 'month') {
           endpoint = 'monthly';
           params.set('date', selectedDate);
-        } else {
+        } else if (period === 'year') {
           endpoint = 'summary';
           params.set('from', `${selected.getFullYear()}-01-01`);
           params.set('to', `${selected.getFullYear()}-12-31`);
         }
-        const result = await apiRequest<Report>(`/reports/${endpoint}?${params}`);
+        const query = params.toString();
+        const result = await apiRequest<Report>(`/reports/${endpoint}${query ? `?${query}` : ''}`);
         if (active) setReport(result);
       } catch (cause) {
         if (active) setError(cause instanceof Error ? cause.message : 'Could not load this overview.');
@@ -90,15 +91,17 @@ export function DashboardScreen({
     if (value) setSelectedDate(formatDate(value));
   }
 
-  const periodLabel = period === 'today'
-    ? `Today · ${shortDate(dateInputToday())}`
-    : period === 'day'
-      ? `Selected day · ${shortDate(selectedDate)}`
-      : period === 'week'
-        ? `Week containing ${shortDate(selectedDate)}`
-        : period === 'month'
-          ? `Month containing ${shortDate(selectedDate)}`
-          : `Year ${dateValue(selectedDate).getFullYear()}`;
+  const periodLabel = period === 'all'
+    ? 'All time'
+    : period === 'today'
+      ? `Today · ${shortDate(dateInputToday())}`
+      : period === 'day'
+        ? `Selected day · ${shortDate(selectedDate)}`
+        : period === 'week'
+          ? `Week containing ${shortDate(selectedDate)}`
+          : period === 'month'
+            ? `Month containing ${shortDate(selectedDate)}`
+            : `Year ${dateValue(selectedDate).getFullYear()}`;
 
   const reportSales = report?.recentSales.flatMap((recent) => {
     const sale = sales.find((item) => item._id === recent.id);
@@ -111,7 +114,10 @@ export function DashboardScreen({
       subtitle=""
       action={
         <View style={{ gap: 7 }}>
-          <Button title="+ Sale" onPress={() => onNavigate('Sales')} small />
+          <View style={{ flexDirection: 'row', gap: 7 }}>
+            <Button title="+ Sale" onPress={() => onNavigate('Sales')} small />
+            <Button title="+ Service" secondary onPress={() => onNavigate('Services')} small />
+          </View>
           {user.role === 'admin' ? <Button title="+ Product" secondary onPress={() => onNavigate('Products')} small /> : null}
         </View>
       }
@@ -136,6 +142,7 @@ export function DashboardScreen({
               label="Choose a period"
               value={period}
               options={[
+                { label: 'All time', value: 'all' },
                 { label: 'Today', value: 'today' },
                 { label: 'Week', value: 'week' },
                 { label: 'Month', value: 'month' },
@@ -144,10 +151,10 @@ export function DashboardScreen({
               ]}
               onChange={(value) => {
                 setPeriod(value as OverviewPeriod);
-                if (value === 'day' || value === 'year' || value === 'week' || value === 'month') setShowPicker(false);
+                setShowPicker(false);
               }}
             />
-            {period !== 'today' ? (
+            {period !== 'today' && period !== 'all' ? (
               Platform.OS === 'web' ? (
                 <Field
                   label={period === 'day' ? 'Choose day (YYYY-MM-DD)' : period === 'year' ? 'Choose a date in the year' : 'Choose a date in the period'}

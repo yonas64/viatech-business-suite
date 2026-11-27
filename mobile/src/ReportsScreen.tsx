@@ -107,6 +107,12 @@ export function ReportsScreen() {
           <Row title="Gross profit" right={<MoneyText value={report.grossProfit} />} />
         </Card>
         <Card>
+          <SectionTitle>Services</SectionTitle>
+          <Row title="Services recorded" right={String(report.serviceCount)} />
+          <Row title="Service income" right={<MoneyText value={report.serviceRevenue} />} />
+          <Row title="Materials used" right={<Text>− <MoneyText value={report.serviceMaterialCost} /></Text>} />
+        </Card>
+        <Card>
           <SectionTitle>Best-selling products</SectionTitle>
           {report.bestSellingProducts.length ? report.bestSellingProducts.slice(0, 10).map((item, index) => (
             <Row key={item.productId} title={`${index + 1}. ${item.productName}`} right={`${item.quantity} units`} />

@@ -21,11 +21,12 @@ import { InventoryScreen } from './src/InventoryScreen';
 import { ProductsScreen } from './src/ProductsScreen';
 import { ReportsScreen } from './src/ReportsScreen';
 import { SalesScreen } from './src/SalesScreen';
+import { ServicesScreen } from './src/ServicesScreen';
 import { TeamScreen } from './src/TeamScreen';
 import type { User } from './src/types';
 import { Button, Card, Page, Row, ScrollVisibilityContext, colors } from './src/ui';
 
-const screens = ['Home', 'Products', 'Stock', 'Sales', 'Categories', 'Finance', 'Expenses', 'Reports', 'Team', 'Profile'];
+const screens = ['Home', 'Products', 'Stock', 'Sales', 'Services', 'Categories', 'Finance', 'Expenses', 'Reports', 'Team', 'Profile'];
 const bottomTabs = [
   { label: 'Home', icon: '⌂' },
   { label: 'Sales', icon: '↗' },
@@ -222,6 +223,7 @@ function AppContent() {
           {activeScreen === 'Products' ? <ProductsScreen key={activeScreen} isAdmin={user.role === 'admin'} /> : null}
           {activeScreen === 'Stock' ? <InventoryScreen key={activeScreen} isAdmin={user.role === 'admin'} /> : null}
           {activeScreen === 'Sales' ? <SalesScreen key={activeScreen} /> : null}
+          {activeScreen === 'Services' ? <ServicesScreen key={activeScreen} /> : null}
           {activeScreen === 'Categories' ? <CategoriesScreen key={activeScreen} isAdmin={user.role === 'admin'} /> : null}
           {activeScreen === 'Finance' ? <FinanceScreen key={activeScreen} onExpenses={() => navigate('Expenses')} /> : null}
           {activeScreen === 'Expenses' ? <ExpensesScreen key={activeScreen} isAdmin={user.role === 'admin'} /> : null}

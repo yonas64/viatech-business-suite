@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Product, ProductDocument } from '../products/schemas/product.schema';
 import { Sale, SaleDocument } from '../sales/schemas/sale.schema';
+import { ServiceOrder, ServiceOrderDocument } from '../services/schemas/service-order.schema';
 import { Expense, ExpenseDocument } from './schemas/expense.schema';
 
 @Injectable()
@@ -12,6 +13,8 @@ export class FinanceService {
     private readonly productModel: Model<ProductDocument>,
     @InjectModel(Sale.name)
     private readonly saleModel: Model<SaleDocument>,
+    @InjectModel(ServiceOrder.name)
+    private readonly serviceOrderModel: Model<ServiceOrderDocument>,
     @InjectModel(Expense.name)
     private readonly expenseModel: Model<ExpenseDocument>,
   ) {}
@@ -21,6 +24,7 @@ export class FinanceService {
       throw new BadRequestException('Provide both from and to dates');
     }
     const saleFilter: Record<string, unknown> = {};
+    const serviceFilter: Record<string, unknown> = {};
     const expenseFilter: Record<string, unknown> = {};
     if (from && to) {
       const start = new Date(from);
@@ -36,11 +40,13 @@ export class FinanceService {
           createdAt: { $gte: start, $lte: end },
         },
       ];
+      serviceFilter.serviceDate = { $gte: start, $lte: end };
       expenseFilter.expenseDate = { $gte: start, $lte: end };
     }
-    const [inventoryProducts, sales] = await Promise.all([
+    const [inventoryProducts, sales, serviceOrders] = await Promise.all([
       this.productModel.find({ active: true }).exec(),
       this.saleModel.find(saleFilter).exec(),
+      this.serviceOrderModel.find(serviceFilter).exec(),
     ]);
 
     const currentInventoryCost = inventoryProducts.reduce((total, product) => {
@@ -62,9 +68,15 @@ export class FinanceService {
     const salesSubtotal = this.round(sales.reduce((sum, sale) => sum + sale.subtotal, 0));
     const totalVat = this.round(sales.reduce((sum, sale) => sum + sale.vat, 0));
     const totalSales = this.round(sales.reduce((sum, sale) => sum + sale.total, 0));
+    const serviceRevenue = this.round(
+      serviceOrders.reduce((sum, service) => sum + service.serviceCharge, 0),
+    );
+    const serviceMaterialCost = this.round(
+      serviceOrders.reduce((sum, service) => sum + service.materialCost, 0),
+    );
     const totalCollected = this.round(
       sales.filter((sale) => sale.paymentStatus !== 'pending')
-        .reduce((sum, sale) => sum + sale.total, 0),
+        .reduce((sum, sale) => sum + sale.total, 0) + serviceRevenue,
     );
     const totalDue = this.round(
       sales.filter((sale) => sale.paymentStatus === 'pending')
@@ -82,13 +94,18 @@ export class FinanceService {
       { $group: { _id: null, expenses: { $sum: '$amount' }, count: { $sum: 1 } } },
     ]);
     const expenses = this.round(expenseSummary?.expenses ?? 0);
-    const grossProfit = this.round(salesSubtotal - costOfGoodsSold);
+    const grossProfit = this.round(
+      salesSubtotal - costOfGoodsSold + serviceRevenue - serviceMaterialCost,
+    );
     const estimatedProfit = this.round(grossProfit - expenses);
 
     return {
       currentInventoryCost,
       expectedProfit,
       totalSales,
+      serviceRevenue,
+      serviceMaterialCost,
+      serviceCount: serviceOrders.length,
       salesSubtotal,
       totalVat,
       totalCollected,

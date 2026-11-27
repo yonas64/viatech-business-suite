@@ -10,6 +10,7 @@ import { InventoryModule } from './modules/inventory/inventory.module';
 import { ProductsModule } from './modules/products/product.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { SalesModule } from './modules/sales/sales.module';
+import { ServicesModule } from './modules/services/services.module';
 import { UsersModule } from './modules/users/users.module';
 import { getMongoUri } from './config/database';
 
@@ -22,6 +23,7 @@ import { getMongoUri } from './config/database';
     ProductsModule,
     InventoryModule,
     SalesModule,
+    ServicesModule,
     FinanceModule,
     ReportsModule,
     UsersModule,
