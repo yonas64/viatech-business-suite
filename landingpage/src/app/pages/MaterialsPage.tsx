@@ -122,7 +122,7 @@ export default function MaterialsPage() {
             className="text-4xl sm:text-5xl font-black text-foreground mb-6"
             style={{ fontFamily: "Poppins, sans-serif" }}
           >
-            Premium Raw Materials
+            Mica (Acrylic) Sheets & Foam Boards
           </h1>
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
             We supply top-quality acrylic sheets and foam boards at affordable
