@@ -12,20 +12,18 @@ const navItems = [
 
 ];
 
+const THEME_STORAGE_KEY = "viatech-theme-preference-v2";
+
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     if (typeof window === "undefined") return "light";
 
-    const savedTheme = window.localStorage.getItem("theme");
-    if (savedTheme === "light" || savedTheme === "dark") {
-      return savedTheme;
-    }
-
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    return window.localStorage.getItem(THEME_STORAGE_KEY) === "dark" ? "dark" : "light";
   });
   const location = useLocation();
+  const isHomePage = location.pathname === "/";
 
   useEffect(() => {
     setIsOpen(false);
@@ -41,7 +39,7 @@ export default function Navbar() {
     const root = document.documentElement;
     root.classList.toggle("dark", theme === "dark");
     root.style.colorScheme = theme;
-    window.localStorage.setItem("theme", theme);
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   }, [theme]);
 
   return (
@@ -50,14 +48,57 @@ export default function Navbar() {
         scrolled
           ? "bg-background/95 backdrop-blur-xl border-b border-border shadow-[0_10px_30px_rgba(15,23,42,0.08)]"
           : "bg-background/80 backdrop-blur-sm border-b border-transparent"
+      } ${
+        isHomePage
+          ? `home-hero-nav ${scrolled ? "home-hero-nav--scrolled" : ""}`
+          : ""
       }`}
     >
+      <style>{`
+        @media (max-width: 639px) {
+          .home-hero-nav {
+            background-color: transparent;
+            backdrop-filter: none;
+            border-bottom-color: transparent;
+            box-shadow: none;
+          }
+          .home-hero-nav--scrolled {
+            background-color: transparent;
+            backdrop-filter: none;
+            border-bottom-color: transparent;
+            box-shadow: none;
+          }
+          .home-hero-nav--scrolled a[aria-label="Viatech"] {
+            display: none;
+          }
+          .home-hero-nav .home-hero-nav-logo {
+            width: 128px;
+            height: auto;
+          }
+          .home-hero-nav .home-hero-nav-wordmark {
+            fill: #fff;
+          }
+          .home-hero-nav .home-hero-menu-button {
+            width: 2.5rem;
+            height: 2.5rem;
+            padding: .5rem;
+            border-radius: 9999px;
+            background: #050505;
+            color: #fff;
+          }
+          .home-hero-nav .home-hero-menu-button:hover {
+            background: #050505;
+            color: #fff;
+          }
+        }
+      `}</style>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-18 py-4">
         {/* Logo (inline SVG matching provided mark + name; slogan and trademark removed) */}
 {/* Logo (inline SVG matching provided mark + name; horizontal edges fixed) */}
 <Link to="/" className="flex items-center gap-3 group" aria-label="Viatech">
   <svg 
+    className="home-hero-nav-logo"
     width="180" 
     height="45" 
     viewBox="0 0 420 100" 
@@ -81,6 +122,7 @@ export default function Navbar() {
     {/* VIATECH text moved to the right (X=65) to guarantee clean spacing */}
     <g transform="translate(50, 82)">
       <text 
+        className="home-hero-nav-wordmark"
         x="0" 
         y="0" 
         fontFamily="Impact, 'Arial Black', sans-serif" 
@@ -138,7 +180,9 @@ export default function Navbar() {
 
             {/* Mobile Hamburger */}
             <button
-              className="lg:hidden p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              className={`lg:hidden p-2 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors ${
+                isHomePage ? "home-hero-menu-button" : ""
+              }`}
               onClick={() => setIsOpen(!isOpen)}
               aria-label="Toggle menu"
             >

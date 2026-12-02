@@ -388,6 +388,109 @@ export default function HomePage() {
           animation: channelLetterGlow 3.6s ease-in-out infinite; }
         @keyframes channelLetterGlow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.2); } }
 
+        @media (max-width: 639px) {
+          .home-hero {
+            min-height: 100svh;
+            align-items: flex-start;
+            padding: 52svh 1.25rem 2rem;
+            background: #fff;
+          }
+          .home-hero .hero-image-bg {
+            inset: 0 0 auto;
+            height: 58svh;
+            background-size: cover;
+            background-position: 72% center;
+            filter: brightness(.9) contrast(1.05);
+          }
+          .home-hero-overlay {
+            background: linear-gradient(180deg, transparent 0, transparent 38svh, rgba(255,255,255,.82) 48svh, #fff 51svh);
+          }
+          .home-hero-copy > :not([hidden]) ~ :not([hidden]) {
+            margin-top: 1rem;
+          }
+          .home-hero-title {
+            font-family: Georgia, "Times New Roman", serif !important;
+            font-size: clamp(2rem, 8vw, 2.3rem);
+            font-weight: 400;
+            line-height: 1.04;
+            letter-spacing: -.045em;
+            text-align: center;
+            color: #111;
+          }
+          .home-hero-title span {
+            color: #111;
+            background: none;
+            -webkit-text-fill-color: #111;
+          }
+          .home-hero-description {
+            max-width: 35ch;
+            margin-inline: auto;
+            color: #5b5b5b;
+            font-size: .78rem;
+            line-height: 1.45;
+            text-align: center;
+          }
+          .home-hero-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: .75rem;
+            padding-top: 0;
+            max-width: 22rem;
+            margin-inline: auto;
+          }
+          .home-hero-actions a {
+            min-width: 0;
+            padding: .65rem .5rem;
+            font-size: .78rem;
+            white-space: nowrap;
+            border-radius: 9999px;
+          }
+          .home-hero-actions a:first-child {
+            background: #1da4e4;
+            box-shadow: 0 12px 22px rgba(29,164,228,.25);
+          }
+          .home-hero-actions a:last-child {
+            border-color: rgba(15,23,42,.15);
+            background: #fff;
+            color: #171717;
+          }
+          .home-hero-actions svg {
+            display: none;
+          }
+          .home-hero-divider {
+            display: none;
+          }
+          .home-stats {
+            border: 0;
+            background: #f3f6fa;
+            color: #111827;
+          }
+          .home-stats > div {
+            padding: 1.25rem .75rem;
+          }
+          .home-stats .grid {
+            gap: .6rem;
+          }
+          .home-stats .relative.text-center {
+            padding: .85rem .35rem;
+            border: 1px solid #e5eaf1;
+            border-radius: 1rem;
+            background: #fff;
+            box-shadow: 0 4px 14px rgba(15,23,42,.04);
+          }
+          .home-stats .relative.text-center p.text-3xl {
+            margin-bottom: .2rem;
+            font-size: 1.5rem;
+            line-height: 1.1;
+            color: #1da4e4;
+          }
+          .home-stats .relative.text-center p:last-child {
+            color: #64748b;
+            font-size: .68rem;
+            line-height: 1.25;
+          }
+        }
+
         // /* ── Services: neon sign hanging on a wall ── */
         // .neon-wall-scene { position: relative; width: 100%; height: 100%; }
         // .neon-wall-glow { position: absolute; inset: -20%; border-radius: 999px; background: radial-gradient(circle at 50% 35%, rgba(223,139,35,.35), transparent 65%); filter: blur(6px); }
@@ -424,37 +527,44 @@ export default function HomePage() {
 
     <section
       ref={heroRef}
-      className="relative isolate flex min-h-[90vh] sm:min-h-screen items-center justify-center overflow-hidden bg-[#070d18] pt-28 sm:pt-32 pb-16 px-4 sm:px-6 lg:px-8"
+      className="home-hero relative isolate flex min-h-[90vh] sm:min-h-screen items-center justify-center overflow-hidden bg-[#070d18] pt-28 sm:pt-32 pb-16 px-4 sm:px-6 lg:px-8"
     >
       <ChannelLetterScene progress={heroProgress} />
-      <div className="absolute inset-0 bg-gradient-to-r from-[#070d18]/45 via-transparent to-[#070d18]/30 pointer-events-none" />
+      <div className="home-hero-overlay absolute inset-0 bg-gradient-to-r from-[#070d18]/45 via-transparent to-[#070d18]/30 pointer-events-none" />
 
-      <div className="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-10 sm:gap-14 lg:grid-cols-12">
+      <div className="home-hero-content relative z-10 mx-auto grid w-full max-w-7xl items-center gap-10 sm:gap-14 lg:grid-cols-12">
         
         {/* Left Column: Hero Text Content */}
-        <div className="lg:col-span-7 text-left space-y-6 sm:space-y-8">
+        <div className="home-hero-copy lg:col-span-7 text-left space-y-6 sm:space-y-8">
           
 
           {/* Main Headline */}
           <h1 
-            className="text-4xl sm:text-4xl lg:text-1xl font-black leading-[1.08] tracking-tight text-white"
+            className="home-hero-title text-4xl sm:text-4xl lg:text-1xl font-black leading-[1.08] tracking-tight text-white"
             style={{ fontFamily: "Poppins, sans-serif" }}
           >
-            We build signs that make your brand <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-[#4cc3ff] to-[#DF8B23]">impossible to ignore</span>.
+            <span className="hidden sm:inline">
+              We build signs that make your brand <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-[#4cc3ff] to-[#DF8B23]">impossible to ignore</span>.
+            </span>
+            <span className="sm:hidden">Signs That Make Your Brand Stand Out</span>
           </h1>
 
           {/* Body Subtext */}
-          <p className="max-w-xl text-sm sm:text-lg leading-relaxed text-slate-300">
-            From precision CNC laser cutting to striking light boxes and neon displays we elevate your business storefront with premium fabrication.
+          <p className="home-hero-description max-w-xl text-sm sm:text-lg leading-relaxed text-slate-300">
+            <span className="hidden sm:inline">
+              From precision CNC laser cutting to striking light boxes and neon displays we elevate your business storefront with premium fabrication.
+            </span>
+            <span className="sm:hidden">Custom signs, light boxes, and neon for your business.</span>
           </p>
 
           {/* Call to Action Buttons */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+          <div className="home-hero-actions flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
             <Link
               to="/products"
               className="group inline-flex items-center justify-center gap-2.5 rounded-xl bg-primary px-7 py-4 text-sm font-bold text-white shadow-lg shadow-primary/2 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#1aa6e6] hover:shadow-primary/9 active:translate-y-0"
             >
-              <span>Explore Portfolio</span>
+              <span className="hidden sm:inline">Explore Portfolio</span>
+              <span className="sm:hidden">Our Work</span>
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </Link>
             
@@ -463,12 +573,13 @@ export default function HomePage() {
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-7 py-4 text-sm font-semibold text-slate-200 backdrop-blur-md transition-all duration-200 hover:border-primary/40 hover:bg-white/10 hover:text-white"
             >
               <PhoneCall className="h-4 w-4 text-[#DF8B23]" />
-              <span>Contact Us</span>
+              <span className="hidden sm:inline">Contact Us</span>
+              <span className="sm:hidden">Get in Touch</span>
             </Link>
           </div>
 
           {/* Line*/}
-          <div className="pt-4 border-t border-white/10 grid grid-cols-2 sm:grid-cols-3 gap-4 text-slate-400 text-xs">
+          <div className="home-hero-divider pt-4 border-t border-white/10 grid grid-cols-2 sm:grid-cols-3 gap-4 text-slate-400 text-xs">
           
           </div>
         </div>
@@ -480,7 +591,7 @@ export default function HomePage() {
   
 
       {/* ── STATS BAR ── */}
-      <section className="relative isolate overflow-hidden border-y border-white/10 bg-[#07111e] text-white">
+      <section className="home-stats relative isolate overflow-hidden border-y border-white/10 bg-[#07111e] text-white">
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             {stats.map((s, i) => (
